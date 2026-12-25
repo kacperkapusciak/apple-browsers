@@ -1,0 +1,5 @@
+node_modules/
+.e2e/
+
+# The repository ignores directories named "release"
+!tests/release/
