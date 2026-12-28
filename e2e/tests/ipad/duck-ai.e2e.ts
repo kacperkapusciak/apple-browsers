@@ -87,8 +87,8 @@ test('duckai_chrome_shortcut_visible_on_duckai_page', async ({ ddg }) => {
   await expect(menuButton(ddg)).toBeVisible();
 });
 
-// The controls hang below a 60-point-high list, and the iOS driver (agent-device 0.21.45) leaves out whatever is
-// outside its parent, so e2e cannot see them. Maestro can.
+// The controls hang below a 60-point-high list, and the iOS driver leaves out whatever is outside
+// its scroll view, so e2e cannot see them (e2e-inc/e2e#4440). Maestro can.
 test('ipad_duckai_bar_controls', { fail: 'the iOS driver leaves the controls out of the tree' }, async ({ ddg }) => {
   const controls = ['ModelPicker', 'ReasoningPicker', 'ToolPicker', 'Attach'].map((name) => ddg.id(`AIChat.Omnibar.iPad.${name}`));
   await ddg.setup({ isInternalUser: 'true' });

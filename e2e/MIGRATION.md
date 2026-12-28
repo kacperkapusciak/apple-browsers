@@ -47,7 +47,7 @@ The tests use live sites, so they need a steady connection.
 | Flows | Why |
 | --- | --- |
 | 20, `duckplayer_classic` and `duckplayer_native` | The app hides Duck Player on iOS 18.4 and later. Not included: proving them needs an older iOS. |
-| `ipad_duckai_bar_controls` | The iOS driver (agent-device 0.21.45) leaves out elements outside their parent's bounds, so e2e cannot see the four controls. Maestro passes. Marked as an expected failure. |
+| `ipad_duckai_bar_controls` | The iOS driver leaves out elements that hang outside their scroll view, so e2e cannot see the four controls ([e2e#4440](https://github.com/e2e-inc/e2e/issues/4440)). Maestro passes. Marked as an expected failure. |
 | `data_clearing_tests/01_fire_proofing` | The debug build crashes on `assertObjectDeallocated` at the second fire button, in Maestro too. Skipped. |
 | `onboarding_tests/03` | Not ported. The Dock step at the end of the journey seems to be gone from the app. |
 
