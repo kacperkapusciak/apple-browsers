@@ -1,42 +1,80 @@
-# Maestro to e2e: `release_tests`
+# Maestro to e2e: DuckDuckGo for iOS
 
-Source: `.maestro/release_tests` (23 flows). Maestro stays as it is; this suite sits beside it.
-18 flows are ported, 5 are not.
+Source: `.maestro` (139 flows). Maestro stays as it is; this suite sits beside it.
+
+**116 of the 139 flows are ported and proven.** Proven means the test passed three runs in a row, each from a
+reinstalled app. The other 23 are listed under [Exceptions](#exceptions).
+
+| `.maestro` folder | Flows | Proven | Tests |
+| --- | --- | --- | --- |
+| `ad_click_detection_flow_tests` | 14 | 14 | `tests/ad-click` |
+| `browser_features` | 17 | 17 | `tests/browser`, `tests/ipad/duck-ai` |
+| `data_clearing_tests` | 3 | 2 | `tests/data-clearing` |
+| `duckplayer_classic` | 10 | 0 | |
+| `duckplayer_native` | 10 | 0 | |
+| `ipad_duckai` | 1 | 0 | `tests/ipad/duck-ai` |
+| `onboarding_tests` | 3 | 2 | `tests/onboarding` |
+| `privacy_tests` | 15 | 15 | `tests/privacy` |
+| `release_tests` | 23 | 23 | `tests/release`, `tests/ipad/duck-ai` |
+| `security_tests` | 8 | 8 | `tests/security` |
+| `sync_tests` | 6 | 6 | `tests/sync` |
+| `ui_test_overrides` | 1 | 1 | `tests/overrides` |
+| `unified_toggle_input` | 28 | 28 | `tests/duck-ai` |
+| Total | 139 | 116 | |
+
+One test per flow, except that onboarding 01 and 02 are one test.
 
 ## Setup
 
 - App: 7.252.0, the `duckduckgo-ios-app` artifact of DuckDuckGo's CI run 51722127767 (commit `21805d6ea`)
-- Simulator: iPhone 16, iOS 27.2. CI uses iOS 18.2, which could not be downloaded.
+- iPhone 16 and iPad simulators on iOS 27.2. DuckDuckGo's CI uses iOS 18.2, which Apple no longer offers for download.
 - e2e 0.26.1, @e2e-dev/mobile 0.13.1, Maestro 2.13.0, Apple M5 Pro
-- Run: `IOS_DEVICE=<simulator name> IOS_APP=<path to DuckDuckGo.app> npx e2e run`
 
-## Status
+## Running
 
-Each run starts from a reinstalled app.
+```sh
+export IOS_APP=<path to DuckDuckGo.app>
+IOS_DEVICE=<iPhone simulator> CODE=<recovery code> npx e2e run
+IPAD_DEVICE=<iPad simulator> npx e2e run --config e2e.ipad.config.ts
+```
 
-| Flow | Maestro here | e2e |
-| --- | --- | --- |
-| The 14 flows in the timing table | 3/3 | 3/3 |
-| firebutton | fails | 3/3 |
-| tab-switcher-selection | fails | 3/3 |
-| tabswitcher | fails | 3/3 |
-| ai-chat | fails | 10/11, one unexplained failure: the keyboard's Go key was not found |
-| application-lock | fails | not ported |
-| password-authentication | fails | not ported |
-| password-management | fails | not ported |
-| password-autofill | fails | not ported |
-| ai-chat-ipad | fails (iPad simulator) | not ported |
+`CODE` is only for `tests/sync/shared-account`: the recovery code of a Sync account on the development server. CI
+creates one with the [sync_crypto action](https://github.com/duckduckgo/sync_crypto/tree/main/action), and so can you.
+The tests use live sites, so they need a steady connection.
 
-Maestro's failures are on iOS 27.2, not on the iOS version DuckDuckGo runs the flows on.
+## Exceptions
 
-- `application-lock`, `password-authentication`, `password-management`: Apple's passcode sheet is not in the
-  accessibility tree on this iOS version, for either runner.
-- `password-autofill`: Maestro stops at "Use a strong password from DuckDuckGo?". It needs the passcode sheet later too.
-- `ai-chat-ipad`: Maestro does not find `Settings.AIFeatures.Picker.SearchOnly`.
+| Flows | Why |
+| --- | --- |
+| 20, `duckplayer_classic` and `duckplayer_native` | The app hides Duck Player on iOS 18.4 and later. Not included: proving them needs an older iOS. |
+| `ipad_duckai_bar_controls` | The iOS driver (agent-device 0.21.45) leaves out elements outside their parent's bounds, so e2e cannot see the four controls. Maestro passes. Marked as an expected failure. |
+| `data_clearing_tests/01_fire_proofing` | The debug build crashes on `assertObjectDeallocated` at the second fire button, in Maestro too. Skipped. |
+| `onboarding_tests/03` | Not ported. The Dock step at the end of the journey seems to be gone from the app. |
+
+## Differences from the Maestro flows
+
+- **Face ID instead of a passcode.** iOS 26 and later leave the passcode sheet out of the accessibility tree
+  ([e2e#4375](https://github.com/e2e-inc/e2e/issues/4375)). The flows that type a passcode use Face ID here, so the
+  passcode sheet itself is not tested.
+- **Onboarding follows today's screens.** The flows expect a button and app variants that no longer exist. 01 and 02
+  differed only in a Dock step that everyone now gets.
+- **A shorter bookmarklet in privacy 12.** iOS reports only the first 512 characters of a field, so `fill` cannot
+  confirm a longer one.
+- **Changed labels and ids.** Some controls have other names in this version or on iOS 26 and later. These tests may
+  need changes for iOS 18.
+- **Safe search is reset first** in data clearing 02. The simulator keeps duckduckgo.com's cookies outside the app, so
+  they survive a reinstall.
+- `autoclear` and `backgrounding`: Maestro swipes around the home screen and taps the app icon. The port reopens
+  the app, after a 6 s wait in `autoclear`, which needs more than 5 s of real time.
+- Asserts that only wait for the next tap's target are gone; a tap waits for its target. The other checks are kept.
+- `setup()` reinstalls the app. `app.clearState()` keeps the app group container, where bookmarks are stored.
+- `tapUntil` and `tapAway` repeat taps the app drops during animations (see `.maestro/AGENTS.md`).
+- `submit()` taps the keyboard's Go key. `press('Enter')` waits for the app to go idle and sometimes hangs while a page
+  loads ([fix](https://github.com/e2e-inc/e2e/pull/4371)).
 
 ## Timing
 
-Three rounds of the 14 flows Maestro passes here. One command per runner per round, same build and simulator,
+Only these 14 flows were timed: the ones in `release_tests` that Maestro passes here. Three rounds. One command per runner per round, same build and simulator,
 alternating order. Wall clock, including runner startup.
 
 | Round | First | Maestro | e2e |
@@ -67,14 +105,3 @@ Median seconds per flow, without runner startup:
 | local-storage | 74 | 61 |
 | refresh | 29 | 16 |
 | tabs | 76 | 61 |
-
-## Differences from the Maestro flows
-
-- Asserts that only wait for the next tap's target are gone; a tap waits for its target. The other checks are kept.
-- `autoclear` and `backgrounding`: Maestro swipes around the home screen and taps the app icon. The port reopens
-  the app, after a 6 s wait in `autoclear`, which needs more than 5 s of real time.
-- `ai-chat`, `tab-switcher-selection` and `tabswitcher` use the controls iOS 26 and later show, so they are not in the
-  timing and may need changes for iOS 18.
-- `setup()` reinstalls the app. `app.clearState()` keeps the app group container, where bookmarks are stored.
-- `tapUntil` and `tapAway` repeat taps the app drops during animations (see `.maestro/AGENTS.md`).
-- `submit()` taps the keyboard's Go key. `press('Enter')` waits for the app to go idle and sometimes hangs while a page loads.
