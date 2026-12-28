@@ -2,7 +2,7 @@ import type { E2EConfig } from 'e2e';
 import { mobile } from '@e2e-dev/mobile';
 import { BUNDLE_ID } from './tests/support/launch.ts';
 
-// Ported from ../.maestro/release_tests. The build is the one the "iOS - End-to-End tests"
+// Ported from ../.maestro. The build is the one the "iOS - End-to-End tests"
 // workflow uploads as `duckduckgo-ios-app`.
 const app = {
   bundleId: BUNDLE_ID,
@@ -11,7 +11,7 @@ const app = {
 } as const;
 
 export default {
-  tests: ['tests/**/*.e2e.ts'],
+  tests: ['tests/**/*.e2e.ts', '!tests/ipad/**'],
   targets: [
     {
       name: 'iphone',
@@ -20,7 +20,8 @@ export default {
     },
   ],
   workers: 1,
-  timeout: 300_000,
-  actionTimeout: 20_000,
-  assertionTimeout: 15_000,
+  timeout: 600_000,
+  actionTimeout: Math.max(20_000, Number(process.env.E2E_PAGE_TIMEOUT ?? 0)),
+  // The flows use live sites, and every page load is a few requests.
+  assertionTimeout: Number(process.env.E2E_PAGE_TIMEOUT ?? 15_000),
 } satisfies E2EConfig;

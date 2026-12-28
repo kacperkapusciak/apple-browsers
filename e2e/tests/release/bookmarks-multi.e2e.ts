@@ -28,7 +28,7 @@ test('bookmarks many tabs and deletes them as a folder', async ({ ddg }) => {
   // Move the bookmarks into a folder
   await ddg.button('Bookmarks').tap();
   await ddg.button('Add Folder').tap();
-  await ddg.folderTitle.fill('Examples');
+  await ddg.textField.fill('Examples');
   await ddg.button('Save').tap();
   await ddg.button('Edit').tap();
   for (let bookmark = 0; bookmark < 4; bookmark += 1) {
